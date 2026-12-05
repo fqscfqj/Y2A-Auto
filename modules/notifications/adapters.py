@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Any
 
 import requests
@@ -131,25 +132,74 @@ class WeComNotifier(Notifier):
                 raise NotificationSendError(f"企业微信推送失败(含回退): {fallback_exc}") from original_exc
 
 
+_SERVERCHAN_MAX_KEY_RE = re.compile(r"\Ascx-([1-9][0-9]{0,19})-(.+)\Z")
+_SERVERCHAN_SC3_KEY_RE = re.compile(r"\Asctp([0-9]+)t")
+
+
+def build_serverchan_send_url(sendkey: Any) -> str:
+    """根据 Server酱 SendKey 路由到对应的推送端点。
+
+    支持：
+    - Server酱 Max：`scx-<uid>-<token>` -> `https://<uid>.max.ft07.com/<sendkey>.send`（严格区分大小写）
+    - Server酱³：`sctp<uid>t...` -> `https://<uid>.push.ft07.com/send/<sendkey>.send`
+    - Server酱 Turbo（及其他兼容 key）：`https://sctapi.ftqq.com/<sendkey>.send`
+    """
+    key = str(sendkey or "").strip()
+    if not key:
+        raise NotificationSendError("Server酱 SendKey 不能为空")
+
+    if key.startswith("scx-"):
+        match = _SERVERCHAN_MAX_KEY_RE.fullmatch(key)
+        if not match:
+            raise NotificationSendError("Server酱 Max SendKey 格式无效，请检查后重试")
+        uid = match.group(1)
+        return f"https://{uid}.max.ft07.com/{key}.send"
+
+    if key.startswith("sctp"):
+        match = _SERVERCHAN_SC3_KEY_RE.match(key)
+        if not match:
+            raise NotificationSendError("Server酱³ SendKey 格式无效，请检查后重试")
+        uid = match.group(1)
+        return f"https://{uid}.push.ft07.com/send/{key}.send"
+
+    return f"https://sctapi.ftqq.com/{key}.send"
+
+
 class ServerChanNotifier(Notifier):
     def __init__(self) -> None:
         super().__init__(channel_id=CHANNEL_SERVERCHAN, label=CHANNEL_LABELS[CHANNEL_SERVERCHAN])
 
     def send(self, message: NotificationMessage, config: dict[str, Any]) -> None:
-        sendkey = str(config.get("NOTIFY_SERVERCHAN_SENDKEY") or "").strip()
-        url = f"https://sctapi.ftqq.com/{sendkey}.send"
-        response = requests.post(
-            url,
-            data={
-                "title": message.title,
-                "desp": message.markdown,
-            },
-            timeout=10,
-        )
-        self._raise_for_http_error(response)
-        data = response.json()
-        if int(data.get("code", -1)) != 0:
-            raise NotificationSendError(str(data.get("message") or "Server酱推送失败"))
+        url = build_serverchan_send_url(config.get("NOTIFY_SERVERCHAN_SENDKEY"))
+        try:
+            response = requests.post(
+                url,
+                data={
+                    "title": message.title,
+                    "desp": message.markdown,
+                },
+                timeout=10,
+            )
+            response.raise_for_status()
+        except requests.HTTPError as exc:
+            status_code = exc.response.status_code if exc.response is not None else "unknown"
+            raise NotificationSendError(f"Server酱推送失败，HTTP 状态码: {status_code}") from None
+        except requests.RequestException as exc:
+            raise NotificationSendError(f"Server酱网络请求失败: {type(exc).__name__}") from None
+
+        try:
+            data = response.json()
+        except ValueError:
+            raise NotificationSendError("Server酱响应解析失败") from None
+
+        raw_code = data.get("code") if isinstance(data, dict) else None
+        try:
+            code = int(raw_code) if raw_code is not None else -1
+        except (TypeError, ValueError):
+            code = -1
+        if code != 0:
+            err_message = data.get("message") if isinstance(data, dict) else None
+            raise NotificationSendError(str(err_message or "Server酱推送失败"))
 
 
 class MessagePusherNotifier(Notifier):
