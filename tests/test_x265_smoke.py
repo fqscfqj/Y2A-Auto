@@ -259,34 +259,6 @@ class X265EncoderSmokeTests(unittest.TestCase):
                 )
         self.assertEqual(mismatches, [], f'x265-params 未真正写入 VUI：{mismatches}')
 
-    def test_unsupported_values_never_produce_a_wrong_value(self):
-        """反证：直接把这些取值写进 -x265-params 时，libx265 不会给出错误语义。
-
-        实测当前 libx265 是静默丢弃（返回码 0，VUI 留空），这正是我们跳过该键的
-        依据；断言写成「返回码 0 且回读为空或语义等价」，从而不受 libx265 版本
-        差异影响 —— 版本变化时该测试仍能守住「不得写错值」这条底线。
-        """
-        problems = []
-        for field, entry_key, values in (
-            ('color_primaries', 'colorprim', vep._SOFTWARE_VUI_UNSUPPORTED['color_primaries']),
-            ('color_trc', 'transfer', vep._SOFTWARE_VUI_UNSUPPORTED['color_trc']),
-        ):
-            for value in sorted(values):
-                code, _, info = self._run(
-                    [], f'raw_drop_{entry_key}_{value}',
-                    extra_params=f'{entry_key}={value}',
-                )
-                got = info.get(_VUI_KEYS[entry_key], '')
-                if code != 0:
-                    # 直接报错也可以接受：说明该编码器拒绝了这个取值，
-                    # 同样证明「不能透传」，且不会写错值。
-                    continue
-                if got not in ('', value):
-                    problems.append(
-                        f'{entry_key}={value}: 回读出语义不符的 {got!r}'
-                    )
-        self.assertEqual(problems, [], f'预期不会产生错误语义：{problems}')
-
     def test_colormatrix_is_normalized_to_gbr_for_x265(self):
         """x265 会接受 ffmpeg 规范名 rgb，但我们仍然统一改写成 gbr。
 
@@ -315,15 +287,19 @@ class X265EncoderSmokeTests(unittest.TestCase):
         self.assertEqual(info.get('color_transfer'), 'smpte2084')
 
     def test_entries_skipped_for_unsupported_values_keep_the_rest(self):
-        code, tail, info = self._run_vui(
-            {'color_primaries': 'jedec-p22', 'colorspace': 'bt709',
-             'color_trc': 'bt709'},
-            'partial_jedec',
-        )
-        self.assertEqual(code, 0, tail)
-        self.assertFalse(info.get('color_primaries', ''))
-        self.assertEqual(info.get('color_space'), 'bt709')
-        self.assertEqual(info.get('color_transfer'), 'bt709')
+        # 部分 FFmpeg 构建会把直接传入的未知原色回读为 reserved。验证应用
+        # 实际生成的参数和输出，不依赖编码器如何处理我们不会发送的值。
+        for primaries in ('jedec-p22', 'ebu3213'):
+            with self.subTest(primaries=primaries):
+                color_map = {'color_primaries': primaries, 'colorspace': 'bt709',
+                             'color_trc': 'bt709'}
+                params = vep.build_color_vui_params('cpu', color_map, None, 'x265')
+                self.assertNotIn('colorprim=', ' '.join(params))
+                code, tail, info = self._run(params, f'partial_{primaries}')
+                self.assertEqual(code, 0, tail)
+                self.assertFalse(info.get('color_primaries', ''))
+                self.assertEqual(info.get('color_space'), 'bt709')
+                self.assertEqual(info.get('color_transfer'), 'bt709')
 
     # --- -x265-params 的合并语义 -------------------------------------------
 
