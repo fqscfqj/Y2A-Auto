@@ -2398,13 +2398,13 @@
                                                 </label>
                                                 <div class="form-group mb-3">
                                                     <label for="notify-serverchan-sendkey" class="form-label">SendKey</label>
-                                                    <input type="password" id="notify-serverchan-sendkey" name="NOTIFY_SERVERCHAN_SENDKEY" value="{{ config.get('NOTIFY_SERVERCHAN_SENDKEY', '') }}" class="form-control" autocomplete="off" placeholder="SCTxxxxxxxxxxxxxxxx">
+                                                    <input type="password" id="notify-serverchan-sendkey" name="NOTIFY_SERVERCHAN_SENDKEY" value="{{ config.get('NOTIFY_SERVERCHAN_SENDKEY', '') }}" class="form-control" autocomplete="off" placeholder="SCT... / sctp... / scx-...">
                                                 </div>
                                                 <div class="settings-inline-actions">
                                                     <button type="button" class="btn btn-outline-primary notify-test-btn" data-channel="serverchan">
                                                         <i class="bi bi-send"></i> 发送测试消息
                                                     </button>
-                                                    <span class="help-text">将以标题 + Markdown 正文的形式发送。</span>
+                                                    <span class="help-text">支持 Server酱 Turbo（SCT）、Server酱³（sctp）及 Server酱 Max（scx-），将以标题 + Markdown 正文的形式发送。</span>
                                                 </div>
                                             </div>
                                         </article>
