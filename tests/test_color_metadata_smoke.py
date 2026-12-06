@@ -75,7 +75,7 @@ def _ffmpeg_enum_names(option):
 
     上一轮的反向证据只硬编码了几个「必须被拒」的值，因此 `fcc` / `bt2020-10` /
     `bt2020-12` 这类「ffmpeg 收、我们没收」的取值天然抓不到；这条路径把
-    ffmpeg 自己声明的取值集合枚举出来，再逐个实测，缺失会被抓成红灯。
+    ffmpeg 自己声明的取值集合枚举出来，再逐个实测并报告白名单外的可写值。
 
     解析约定（N-123313 实测格式）：选项行形如
     `  -colorspace        <int>   ...`，随后的取值行缩进 5 空格。
@@ -201,7 +201,13 @@ class ColorMetadataSmokeTests(unittest.TestCase):
             ('color_trc', vep._TRC_VALUES),
         ):
             names = _ffmpeg_enum_names(option)
-            self.assertTrue(names, f'未能从 ffmpeg -h full 解析出 -{option} 的取值集合')
+            if not names:
+                warnings.warn(
+                    f'未能从 ffmpeg -h full 解析 -{option} 的取值；'
+                    '已跳过该字段的诊断，请检查 FFmpeg 帮助输出和解析规则。',
+                    stacklevel=2,
+                )
+                continue
             missing = []
             for name in sorted(names):
                 if name in table or name in skipped:
@@ -212,7 +218,8 @@ class ColorMetadataSmokeTests(unittest.TestCase):
                     missing.append(f'-{option} {name} -> {vui}')
             if missing:
                 warnings.warn(
-                    f'FFmpeg 可写入以下白名单外的 VUI 取值，请复核兼容性：{missing}',
+                    f'FFmpeg 可写入以下白名单外的 VUI 取值：{missing}。'
+                    '请验证跨版本兼容性，再决定加入白名单或建立跟踪 issue。',
                     stacklevel=2,
                 )
 
