@@ -132,7 +132,8 @@ class ColorMetadataSmokeTests(unittest.TestCase):
 
     def _run(self, extra, tag):
         """跑一次 ffmpeg，返回 (返回码, stderr 尾部, VUI 回读)。"""
-        output = os.path.join(self._tmpdir, f'{tag}.mkv')
+        # 直接回读 H.264 码流，避免把容器上的色彩标签误当成 SPS VUI。
+        output = os.path.join(self._tmpdir, f'{tag}.h264')
         if os.path.exists(output):
             os.remove(output)
         proc = subprocess.run(
@@ -194,8 +195,8 @@ class ColorMetadataSmokeTests(unittest.TestCase):
         都没有）。断言与 ffmpeg 版本耦合是**刻意**的：换 ffmpeg 后新出现的可用
         取值需要连同白名单一起更新，而不是被静默忽略。
 
-        ffmpeg 自己的别名（如 `bt2020_ncl` -> 回读 `bt2020nc`）不算缺失：我们写入
-        的一直是规范名，语义与别名一致。
+        FFmpeg/ffprobe 的别名不算缺失：回读值按运行时同样的规则归一化后，
+        必须能通过对应字段的写侧白名单。
         """
         skipped = {'unknown', 'reserved', 'unspecified', 'n/a'}
         for option, table in (
@@ -210,12 +211,9 @@ class ColorMetadataSmokeTests(unittest.TestCase):
                 if name in table or name in skipped:
                     continue
                 code, _tail, vui = self._run(['-' + option, name], f'complete_{option}_{name}')
-                if code != 0 or not any(vui.values()):
-                    continue
-                canonical = str(vui.get(_VUI_KEYS[option]) or '').strip()
-                if canonical and canonical in table:
-                    continue
-                missing.append(f'-{option} {name} -> {vui}')
+                canonical = vep._read_side_token(vui.get(_VUI_KEYS[option]), option)
+                if code == 0 and canonical and canonical not in table:
+                    missing.append(f'-{option} {name} -> {vui}')
             self.assertEqual(
                 missing, [],
                 f'ffmpeg 接受且能写入 VUI，但白名单未收录（会静默丢元数据）：{missing}')
@@ -237,30 +235,18 @@ class ColorMetadataSmokeTests(unittest.TestCase):
                 mismatches.append(f'-colorspace {value}: 回读={got!r} 期望={expected!r}')
         self.assertEqual(mismatches, [], f'-colorspace 未真正写入 VUI：{mismatches}')
 
-    def test_primaries_and_trc_are_silently_dropped_by_libx264(self):
-        """通用选项写 primaries/trc 时 libx264 静默丢弃 —— 这是本模块的必要性证据。
-
-        返回码是 0，VUI 里却什么都没有：只看命令成功与否根本发现不了。
-        因此软件编码路径必须靠 build_color_vui_params 的 `-x264-params` 补写
-        （对应 X264ColorVuiSmokeTests 的断言）。
-        """
-        dropped = []
-        for option, key, values in (
-            ('-color_primaries', 'color_primaries', vep._PRIMARIES_VALUES),
-            ('-color_trc', 'color_transfer', vep._TRC_VALUES),
-        ):
-            for value in sorted(values):
-                code, _, vui = self._run([option, value], f'drop_{key}_{value}')
-                if code != 0:
-                    dropped.append(f'{option} {value}: rc={code}（应被接受）')
-                    continue
-                got = vui.get(key, '')
-                if got:
-                    dropped.append(
-                        f'{option} {value}: 意外回读到 {got!r}，'
-                        f'build_color_vui_params 的必要性需要复核'
-                    )
-        self.assertEqual(dropped, [], f'通用选项未被丢弃：{dropped}')
+    def test_primaries_and_trc_round_trip_with_combined_options(self):
+        """新旧 FFmpeg 都必须在完整参数链路中写入原色和传递特性。"""
+        for trc in ('smpte2084', 'bt470m', 'log100', 'iec61966-2-1'):
+            with self.subTest(trc=trc):
+                info = {'color_primaries': 'bt2020', 'color_transfer': trc}
+                generic = vep.resolve_color_metadata('auto', info)
+                private = vep.build_color_vui_params(
+                    'cpu', vep.normalize_color_metadata('auto', info))
+                code, tail, vui = self._run(generic + private, f'combined_{trc}')
+                self.assertEqual(code, 0, tail)
+                self.assertEqual(vui.get('color_primaries'), 'bt2020')
+                self.assertEqual(vui.get('color_transfer'), trc)
 
 
 @unittest.skipUnless(_ffmpeg_usable(), 'ffmpeg 不可用，跳过色彩元数据冒烟测试')

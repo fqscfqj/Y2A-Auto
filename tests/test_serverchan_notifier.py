@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -268,6 +269,30 @@ class ServerChanNotifierSendTests(unittest.TestCase):
         mock_post.assert_called_once()
         called_url = mock_post.call_args.args[0]
         self.assertEqual(called_url, f"https://12345.max.ft07.com/{MAX_KEY}.send")
+
+
+class NotificationServiceConnectionTests(unittest.TestCase):
+    def test_outbox_connection_closes_on_commit_and_rollback(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            service = NotificationService(
+                db_path=os.path.join(tmpdir, "tasks.db"), start_worker=False
+            )
+            with service._get_connection() as conn:
+                conn.execute("CREATE TABLE connection_test (value INTEGER)")
+                conn.execute("INSERT INTO connection_test VALUES (1)")
+            with self.assertRaises(sqlite3.ProgrammingError):
+                conn.execute("SELECT 1")
+
+            with self.assertRaisesRegex(ValueError, "abort transaction"):
+                with service._get_connection() as conn:
+                    conn.execute("INSERT INTO connection_test VALUES (2)")
+                    raise ValueError("abort transaction")
+            with self.assertRaises(sqlite3.ProgrammingError):
+                conn.execute("SELECT 1")
+
+            with service._get_connection() as conn:
+                rows = conn.execute("SELECT value FROM connection_test").fetchall()
+            self.assertEqual([row["value"] for row in rows], [1])
 
 
 if __name__ == "__main__":

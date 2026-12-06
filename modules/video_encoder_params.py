@@ -241,7 +241,7 @@ _COLOR_FIELD_WHITELISTS = {
 # 缺陷（复审实测，两个 ffprobe 版本一致）：本函数此前拿**读侧**名字直接比对
 # **写侧**白名单，于是这些取值在真实源素材上整条被丢掉（只留一条 warning），
 # 输出的 VUI 少一项 —— 正是本模块要消灭的「静默丢元数据」。把读名加进白名单
-# 也不行：`-color_trc bt470bg` / `-colorspace gbr` 会被 ffmpeg 直接拒绝（rc=-22）。
+# 也不行：较旧的 FFmpeg 会拒绝 `-color_trc bt470bg` / `-colorspace gbr`（rc=-22）。
 #
 # 两个方向的映射串起来即可：读名 →(这里)→ 写名 →(_X264_PARAMS_ALIASES)→
 # 编码器私有枚举名。color_primaries 两侧命名一致，无需映射（smpte428 /
@@ -307,9 +307,8 @@ _X264_PARAMS_ALIASES = {
 #
 # 注意这里的跳过是**静默**的（_vui_param_pairs 拿不到 logger），因此凡是「写进
 # 去的色彩字段回读应与源一致」这类断言，适用范围都要排除 jedec-p22 / ebu3213
-# 这两个 primaries 取值：`-color_primaries` 通用选项保留了它们（通用选项在本构建
-# 上对 libx264/libx265/libaom/libsvtav1/libvpx 全部被静默忽略，只有 -colorspace
-# 会被转发），而私有参数这一层又写不进去 —— 实际 VUI 里 primaries 会缺失。
+# 这两个 primaries 取值：私有参数写不进去，是否出现在 VUI 取决于 FFmpeg 是否
+# 将 `-color_primaries` 通用选项转发给编码器（旧版 libx264 包装器会忽略）。
 _X264_PARAMS_UNSUPPORTED = {
     'color_primaries': frozenset(('jedec-p22', 'ebu3213')),
     'color_trc': frozenset(),
@@ -751,8 +750,8 @@ def resolve_color_metadata(mode, source_color_info, logger=None):
     输出顺序固定为 colorspace、color_primaries、color_trc、color_range。
 
     注意：这些是 AVCodecContext 级通用选项，硬件编码器（NVENC/QSV/AMF/VAAPI）
-    会据此写入码流 VUI；但 libx264/libx265 只转发 colorspace，会**静默忽略**
-    color_primaries/color_trc，软件编码路径必须再配合 build_color_vui_params。
+    会据此写入码流 VUI。旧版 FFmpeg 的 libx264/libx265 包装器可能静默忽略
+    color_primaries/color_trc，软件编码路径仍配合 build_color_vui_params。
     """
     resolved = normalize_color_metadata(mode, source_color_info, logger=logger)
     params = []
@@ -1088,10 +1087,9 @@ def _custom_params_software_tail(custom_params, configured_cpu_codec, color_map)
 def build_color_vui_params(encoder_key, color_map, custom_params=None, cpu_codec=None):
     """返回编码器私有参数，确保色彩原色/传递特性真正写进码流 VUI。
 
-    实测（FFmpeg N-123313）：libx264 与 libx265 的包装器都只把 avctx->colorspace
-    转发给 VUI，`-color_primaries` / `-color_trc` 会被静默丢弃 —— 输出文件里
-    色域正确但原色与传递特性缺失，播放器仍可能按默认值解释。因此软件编码路径
-    必须用编码器私有参数补写：
+    旧版 FFmpeg（如 N-123313）的 libx264/libx265 包装器不会把通用的
+    `-color_primaries` / `-color_trc` 转发到 VUI。新版 libx264 包装器已能转发，
+    但为了兼容旧版，软件编码路径仍使用编码器私有参数补写：
 
         -x264-params colorprim=bt709:transfer=bt709:colormatrix=bt709
 
