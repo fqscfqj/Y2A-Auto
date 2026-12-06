@@ -273,26 +273,27 @@ class ServerChanNotifierSendTests(unittest.TestCase):
 
 class NotificationServiceConnectionTests(unittest.TestCase):
     def test_outbox_connection_closes_on_commit_and_rollback(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            service = NotificationService(
-                db_path=os.path.join(tmpdir, "tasks.db"), start_worker=False
-            )
-            with service._get_connection() as conn:
-                conn.execute("CREATE TABLE connection_test (value INTEGER)")
-                conn.execute("INSERT INTO connection_test VALUES (1)")
-            with self.assertRaises(sqlite3.ProgrammingError):
-                conn.execute("SELECT 1")
+        tmpdir = self.enterContext(tempfile.TemporaryDirectory())
+        service = NotificationService(
+            db_path=os.path.join(tmpdir, "tasks.db"), start_worker=False
+        )
+        self.addCleanup(service.shutdown)
+        with service._get_connection() as conn:
+            conn.execute("CREATE TABLE connection_test (value INTEGER)")
+            conn.execute("INSERT INTO connection_test VALUES (1)")
+        with self.assertRaises(sqlite3.ProgrammingError):
+            conn.execute("SELECT 1")
 
-            with self.assertRaisesRegex(ValueError, "abort transaction"):
-                with service._get_connection() as conn:
-                    conn.execute("INSERT INTO connection_test VALUES (2)")
-                    raise ValueError("abort transaction")
-            with self.assertRaises(sqlite3.ProgrammingError):
-                conn.execute("SELECT 1")
-
+        with self.assertRaisesRegex(ValueError, "abort transaction"):
             with service._get_connection() as conn:
-                rows = conn.execute("SELECT value FROM connection_test").fetchall()
-            self.assertEqual([row["value"] for row in rows], [1])
+                conn.execute("INSERT INTO connection_test VALUES (2)")
+                raise ValueError("abort transaction")
+        with self.assertRaises(sqlite3.ProgrammingError):
+            conn.execute("SELECT 1")
+
+        with service._get_connection() as conn:
+            rows = conn.execute("SELECT value FROM connection_test").fetchall()
+        self.assertEqual([row["value"] for row in rows], [1])
 
 
 if __name__ == "__main__":
