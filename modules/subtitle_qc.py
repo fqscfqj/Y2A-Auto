@@ -1180,7 +1180,7 @@ def _call_ai_judge(
     model_name = (
         (config.get('SUBTITLE_QC_MODEL_NAME') or '').strip()
         or (config.get('SUBTITLE_OPENAI_MODEL_NAME') or '').strip()
-        or (config.get('OPENAI_MODEL_NAME') or 'gpt-3.5-turbo')
+        or (config.get('OPENAI_MODEL_NAME') or 'gpt-5.6-terra')
     )
 
     if not api_key:

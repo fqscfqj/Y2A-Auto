@@ -206,7 +206,7 @@ DEFAULT_CONFIG = {
     "UPLOAD_TARGET_DEFAULT": "acfun",  # 任务默认投稿平台：acfun|bilibili|both
     "OPENAI_API_KEY": "",
     "OPENAI_BASE_URL": "https://api.openai.com/v1",
-    "OPENAI_MODEL_NAME": "gpt-3.5-turbo",
+    "OPENAI_MODEL_NAME": "gpt-5.6-terra",
     "OPENAI_THINKING_ENABLED": False,
     "OPENAI_REASONING_EFFORT": "auto",
     "OPENAI_TIMEOUT_SECONDS": 600,  # OpenAI API 请求超时秒数；思考模型输出可达64k token，建议不低于300

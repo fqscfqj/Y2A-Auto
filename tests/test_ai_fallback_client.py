@@ -353,7 +353,7 @@ class FallbackInheritsPrimaryTests(unittest.TestCase):
 
     def test_empty_fallback_url_model_inherits_primary(self):
         # P1：设置页声明“兜底 URL / 模型留空则沿用主端点”，空字段应继承主端点，
-        # 而非回退到硬编码的 api.openai.com/v1 + gpt-3.5-turbo。
+        # 而非回退到硬编码的 api.openai.com/v1 + gpt-5.6-terra。
         cfg = {
             "OPENAI_API_KEY": "k1",
             "OPENAI_BASE_URL": "https://primary.example/v1",

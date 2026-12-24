@@ -1096,7 +1096,7 @@ def translate_video_metadata(
 
     try:
         client = get_openai_client(openai_config)
-        model_name = openai_config.get('OPENAI_MODEL_NAME', 'gpt-3.5-turbo')
+        model_name = openai_config.get('OPENAI_MODEL_NAME', 'gpt-5.6-terra')
         thinking_enabled = openai_config.get('OPENAI_THINKING_ENABLED', False)
 
         start_time = time.time()
@@ -1212,7 +1212,7 @@ def generate_acfun_tags(title, description, openai_config=None, task_id=None, av
 
     try:
         client = get_openai_client(openai_config)
-        model_name = openai_config.get('OPENAI_MODEL_NAME', 'gpt-3.5-turbo')
+        model_name = openai_config.get('OPENAI_MODEL_NAME', 'gpt-5.6-terra')
         start_time = time.time()
 
         # 预设标签（Issue #139）：预设已占用这些标签，禁止模型重复或近似复用。
@@ -1767,7 +1767,7 @@ def _request_content_profile(
         return None
 
     client = get_openai_client(openai_config)
-    model_name = openai_config.get("OPENAI_MODEL_NAME", "gpt-3.5-turbo")
+    model_name = openai_config.get("OPENAI_MODEL_NAME", "gpt-5.6-terra")
     payload = _build_partition_analysis_payload(metadata)
     system_prompt = (
         "你是视频内容分析器。只输出一个JSON对象，禁止输出任何解释、前缀、后缀或代码标记。"
@@ -1899,7 +1899,7 @@ def _request_partition_selection(
         return result_map
 
     client = get_openai_client(openai_config)
-    model_name = openai_config.get("OPENAI_MODEL_NAME", "gpt-3.5-turbo")
+    model_name = openai_config.get("OPENAI_MODEL_NAME", "gpt-5.6-terra")
     payload = {
         "source_metadata": {
             "primary_title": metadata.get("primary_title", ''),
