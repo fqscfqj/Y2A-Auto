@@ -3480,7 +3480,7 @@ class TaskProcessor:
         openai_config = {
             'OPENAI_API_KEY': self.config.get('OPENAI_API_KEY', ''),
             'OPENAI_BASE_URL': self.config.get('OPENAI_BASE_URL', ''),
-            'OPENAI_MODEL_NAME': self.config.get('OPENAI_MODEL_NAME', 'gpt-3.5-turbo'),
+            'OPENAI_MODEL_NAME': self.config.get('OPENAI_MODEL_NAME', 'gpt-5.6-terra'),
             'OPENAI_THINKING_ENABLED': self.config.get('OPENAI_THINKING_ENABLED', False),
             'OPENAI_REASONING_EFFORT': self.config.get('OPENAI_REASONING_EFFORT', 'auto'),
             'OPENAI_TIMEOUT_SECONDS': self.config.get('OPENAI_TIMEOUT_SECONDS', 600),
@@ -8449,7 +8449,7 @@ class TaskProcessor:
         openai_config = {
             'OPENAI_API_KEY': self.config.get('OPENAI_API_KEY', ''),
             'OPENAI_BASE_URL': self.config.get('OPENAI_BASE_URL', ''),
-            'OPENAI_MODEL_NAME': self.config.get('OPENAI_MODEL_NAME', 'gpt-3.5-turbo'),
+            'OPENAI_MODEL_NAME': self.config.get('OPENAI_MODEL_NAME', 'gpt-5.6-terra'),
             'OPENAI_THINKING_ENABLED': self.config.get('OPENAI_THINKING_ENABLED', False),
             'OPENAI_REASONING_EFFORT': self.config.get('OPENAI_REASONING_EFFORT', 'auto'),
             'OPENAI_TIMEOUT_SECONDS': self.config.get('OPENAI_TIMEOUT_SECONDS', 600),
@@ -8548,7 +8548,7 @@ class TaskProcessor:
         openai_config = {
             'OPENAI_API_KEY': self.config.get('OPENAI_API_KEY', ''),
             'OPENAI_BASE_URL': self.config.get('OPENAI_BASE_URL', ''),
-            'OPENAI_MODEL_NAME': self.config.get('OPENAI_MODEL_NAME', 'gpt-3.5-turbo'),
+            'OPENAI_MODEL_NAME': self.config.get('OPENAI_MODEL_NAME', 'gpt-5.6-terra'),
             'OPENAI_THINKING_ENABLED': self.config.get('OPENAI_THINKING_ENABLED', False),
             'OPENAI_REASONING_EFFORT': self.config.get('OPENAI_REASONING_EFFORT', 'auto'),
             'AI_FAILOVER_TIMEOUT_SECONDS': self.config.get('AI_FAILOVER_TIMEOUT_SECONDS', 8),

@@ -265,7 +265,7 @@ python app.py
 
 ### AI 与投稿
 
-- `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL_NAME`：全局 AI 配置
+- `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL_NAME`：全局 AI 配置（默认模型 `gpt-5.6-terra`）
 - `OPENAI_THINKING_ENABLED`：是否允许模型思考。关闭时优先发送厂商原生禁用参数；如果端点明确拒绝，会尝试兼容形态，全部不支持才移除控制并记录 warning，此时模型可能恢复默认思考行为。开启且力度为 `auto` 时沿用模型默认行为，不强制要求模型展示思考过程。
 - `OPENAI_REASONING_EFFORT`：开启思考时的可选力度，支持 `auto` / `minimal` / `low` / `medium` / `high` / `xhigh`，默认 `auto`。字幕翻译、质检、智能分段可分别使用 `SUBTITLE_OPENAI_REASONING_EFFORT`、`SUBTITLE_QC_REASONING_EFFORT`、`AI_SEGMENTATION_REASONING_EFFORT` 独立设置，默认也为 `auto`（模型默认，不继承全局力度）。关闭对应思考开关时不会因选择高力度而重新启用思考。各模型支持的力度不同，明确拒绝的参数会降级处理并记录 warning。
 - `SUBTITLE_OPENAI_*`：字幕翻译专用覆盖配置，留空则回退全局
@@ -393,7 +393,7 @@ AI 文本功能同时兼容 OpenAI Chat Completions 与 Responses API。`OPENAI_
   "UPLOAD_TARGET_DEFAULT": "acfun",
   "OPENAI_API_KEY": "",
   "OPENAI_BASE_URL": "https://api.openai.com/v1",
-  "OPENAI_MODEL_NAME": "gpt-3.5-turbo",
+  "OPENAI_MODEL_NAME": "gpt-5.6-terra",
   "OPENAI_THINKING_ENABLED": false,
   "OPENAI_REASONING_EFFORT": "auto",
   "SUBTITLE_TRANSLATION_ENABLED": false,

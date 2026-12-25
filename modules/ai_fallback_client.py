@@ -108,7 +108,7 @@ def _normalize_connect_timeout(value, default=_FAILOVER_CONNECT_TIMEOUT_DEFAULT)
     return float(default)
 
 
-def _build_endpoint(prefix, cfg, default_model="gpt-3.5-turbo",
+def _build_endpoint(prefix, cfg, default_model="gpt-5.6-terra",
                     default_base="https://api.openai.com/v1",
                     default_api_mode='chat_completions', default_query=None,
                     default_reasoning_effort='auto'):
@@ -696,7 +696,7 @@ def get_ai_client(openai_config):
     # 兜底端点（可选）。设置页声明“兜底 URL / 模型留空则沿用主端点”，
     # 因此空字段继承主端点的 base_url / model，而不是回退到硬编码的官方默认值。
     fb_default_base = (primary or {}).get("base_url") or "https://api.openai.com/v1"
-    fb_default_model = (primary or {}).get("model") or "gpt-3.5-turbo"
+    fb_default_model = (primary or {}).get("model") or "gpt-5.6-terra"
     fb_default_api_mode = (primary or {}).get('api_mode') or 'chat_completions'
     fb_default_query = (primary or {}).get('default_query') or {}
     fb_default_reasoning_effort = (primary or {}).get('reasoning_effort') or 'auto'

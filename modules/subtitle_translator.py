@@ -432,7 +432,7 @@ class TranslationConfig:
     api_provider: str = "openai"  # 仅支持openai
     api_key: str = ""
     base_url: str = "https://api.openai.com/v1"
-    model_name: str = "gpt-3.5-turbo"
+    model_name: str = "gpt-5.6-terra"
     batch_size: int = 3  # 减少批次大小以降低内存使用
     max_retries: int = 3
     retry_delay: int = 2
@@ -738,7 +738,7 @@ class LLMRequester:
             system_prompt = self._build_structured_system_prompt(target_language)
             user_prompt = self._build_structured_user_prompt(texts)
             
-            model_name = self.openai_config.get('OPENAI_MODEL_NAME', 'gpt-3.5-turbo')
+            model_name = self.openai_config.get('OPENAI_MODEL_NAME', 'gpt-5.6-terra')
             
             start_time = time.time()
             
@@ -794,7 +794,7 @@ class LLMRequester:
         try:
             system_prompt = self._build_strict_structured_system_prompt(target_language)
             user_prompt = self._build_structured_user_prompt(texts)
-            model_name = self.openai_config.get('OPENAI_MODEL_NAME', 'gpt-3.5-turbo')
+            model_name = self.openai_config.get('OPENAI_MODEL_NAME', 'gpt-5.6-terra')
             with self._log_lock:
                 self.logger.info(f"开始严格模式翻译批次 {batch_id}，包含 {len(texts)} 条字幕")
             return self._request_translation_result(
@@ -1341,7 +1341,7 @@ class SubtitleTranslator:
         self.openai_config = {
             'OPENAI_API_KEY': config.api_key or '',
             'OPENAI_BASE_URL': config.base_url or 'https://api.openai.com/v1',
-            'OPENAI_MODEL_NAME': config.model_name or 'gpt-3.5-turbo',
+            'OPENAI_MODEL_NAME': config.model_name or 'gpt-5.6-terra',
             'OPENAI_THINKING_ENABLED': str(config.thinking_enabled).strip().lower() in ('true', '1', 'on', 'yes'),
             'OPENAI_REASONING_EFFORT': normalize_reasoning_effort(config.reasoning_effort),
             'OPENAI_TIMEOUT_SECONDS': config.timeout_seconds,
@@ -2079,7 +2079,7 @@ def create_translator_from_config(app_config: Dict, task_id: Optional[str] = Non
 
         # 计算字幕翻译专用Key/模型，未配置则回退通用值
         subtitle_api_key = app_config.get('SUBTITLE_OPENAI_API_KEY') or app_config.get('OPENAI_API_KEY', '')
-        subtitle_model = app_config.get('SUBTITLE_OPENAI_MODEL_NAME') or app_config.get('OPENAI_MODEL_NAME', 'gpt-3.5-turbo')
+        subtitle_model = app_config.get('SUBTITLE_OPENAI_MODEL_NAME') or app_config.get('OPENAI_MODEL_NAME', 'gpt-5.6-terra')
         
         # 添加调试日志：检查配置值
         logger.debug(f"配置值检查 - subtitle_base_url: {subtitle_base_url is None}, subtitle_api_key: {subtitle_api_key is None}, subtitle_model: {subtitle_model is None}")

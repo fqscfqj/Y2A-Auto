@@ -789,7 +789,7 @@ class CreateClientModelPropagationTests(unittest.TestCase):
     """P1 回归：_create_client 必须把 resolved model 透传进 client config。
 
     启用兜底后 FallbackChatClient 以端点配置的 model 覆盖调用方 model；
-    若这里缺 OPENAI_MODEL_NAME，分段请求会被替换成默认 gpt-3.5-turbo，
+    若这里缺 OPENAI_MODEL_NAME，分段请求会被替换成默认 gpt-5.6-terra，
     在仅支持其它模型的端点上直接失败。
     """
 
